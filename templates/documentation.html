@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Week 5 Documentation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div style="max-width:900px;margin:auto;padding:20px;">
+
+<h1>Week 5 Documentation</h1>
+
+<h2>1. Links</h2>
+
+<ul>
+    <li>
+        Chat application:
+        <a href="{{ request.script_root }}/">
+            {{ request.script_root }}/
+        </a>
+    </li>
+
+    <li>
+        GitHub Repository:
+        <a href="https://github.com/Moolokki/linuxi">
+            https://github.com/Moolokki/linuxi
+        </a>
+    </li>
+</ul>
+
+<h2>2. Request Path</h2>
+
+<pre>
+Browser
+  ↓
+Nginx (/viikko5/)
+  ↓
+Gunicorn (Unix Socket)
+  ↓
+Flask (app.py)
+  ↓
+Ollama (127.0.0.1:11434)
+  ↓
+MariaDB (chatapp)
+</pre>
+
+<h2>3. CI/CD Pipeline</h2>
+
+<p>
+Pull requests run Ruff linting, pytest tests and shell script syntax checks.
+Pushes to the main branch additionally deploy the application to the cPouta
+server through GitHub Actions using rsync and deploy.sh.
+Deployment is verified with health checks and smoke tests.
+</p>
+
+<h2>4. Users, Permissions and Secrets</h2>
+
+<ul>
+    <li>Linux users: ubuntu, chatapp, www-data</li>
+    <li>Database user: chatapp@localhost</li>
+    <li>Application service: chatapp.service</li>
+    <li>Secrets stored in: /etc/chatapp/chatapp.env</li>
+    <li>GitHub Actions secrets:
+        CPOUTA_HOST,
+        CPOUTA_USER,
+        CPOUTA_SSH_KEY,
+        CPOUTA_KNOWN_HOSTS
+    </li>
+</ul>
+
+<h2>5. Nginx Configuration</h2>
+
+<p>
+The application was added using a snippet file
+(/etc/nginx/snippets/chatapp.conf).
+The snippet was included in the existing Nginx server block using:
+</p>
+
+<pre>
+include snippets/chatapp.conf;
+</pre>
+
+<p>
+This allowed /viikko5/ to coexist with /viikko2/, /viikko3/ and /viikko4/
+without affecting existing sites.
+</p>
+
+<h2>6. Model and Resources</h2>
+
+<p>
+Model: qwen2.5:0.5b
+</p>
+
+<p>
+Insert output from:
+</p>
+
+<pre>
+ollama list
+free -h
+df -h /
+</pre>
+
+<h2>7. Week 4 Replication</h2>
+
+<p>
+The Week 4 MariaDB replication was implemented only for the visitor counter
+application. The Week 5 chat application uses its own chatapp database on
+server A and is not replicated to server B.
+</p>
+
+<h2>8. Test Results</h2>
+
+<ul>
+    <li>Chat page opens successfully.</li>
+    <li>Messages are stored in MariaDB.</li>
+    <li>Ollama generates responses.</li>
+    <li>GitHub Actions deployment succeeds.</li>
+    <li>/health endpoint returns the current revision.</li>
+    <li>Older course pages continue to work.</li>
+</ul>
+
+<h2>9. Problem Solved / Lesson Learned</h2>
+
+<p>
+One issue encountered was MariaDB replication configuration on the Week 4
+assignment. Replication initially failed because MariaDB was listening only
+on localhost. The issue was solved by correcting the bind-address setting,
+opening the required port and configuring the replication user correctly.
+</p>
+
+<h2>Server Evidence</h2>
+
+<p>
+Paste the required command outputs here and remove any secrets:
+</p>
+
+<pre>
+systemctl status chatapp
+
+systemctl show chatapp -p User -p Group
+
+ls -l /opt/chatapp
+ls -l /etc/chatapp/chatapp.env
+ls -l /run/chatapp/gunicorn.sock
+
+SHOW GRANTS FOR 'chatapp'@'localhost';
+
+ollama list
+
+free -h
+
+sudo ss -ltnp
+</pre>
+
+</div>
+</body>
+</html>
