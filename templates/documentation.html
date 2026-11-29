@@ -96,11 +96,22 @@ Model: qwen2.5:0.5b
 Insert output from:
 </p>
 
+
+<h3>ollama list</h3>
+<pre>NAME            ID              SIZE      MODIFIED
+qwen2.5:0.5b    a8b0c5157701    397 MB    27 hours ago </pre>
+
+<h3>free -h</h3>
 <pre>
-ollama list
-free -h
-df -h /
+                   total        used        free      shared  buff/cache   available
+Mem:           7.6Gi       832Mi       2.2Gi       4.1Mi       4.9Gi       6.8Gi
+Swap:             0B          0B          0B
 </pre>
+
+<h3>df -h /</h3>
+<pre>Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        77G  6.3G   71G   9% /</pre>
+
 
 <h2>7. Week 4 Replication</h2>
 
@@ -113,10 +124,10 @@ server A and is not replicated to server B.
 <h2>8. Test Results</h2>
 
 <ul>
-    <li>Chat page opens successfully.</li>
-    <li>Messages are stored in MariaDB.</li>
-    <li>Ollama generates responses.</li>
-    <li>GitHub Actions deployment succeeds.</li>
+    <li>/viikko5/ is accessible.</li>
+    <li>Messages were stored in MariaDB.</li>
+    <li>Ollama generates responses using qwen2.5:0.5b.</li>
+    <li>GitHub Actions deployment completed successfully.</li>
     <li>/health endpoint returns the current revision.</li>
     <li>Older course pages continue to work.</li>
 </ul>
@@ -124,10 +135,9 @@ server A and is not replicated to server B.
 <h2>9. Problem Solved / Lesson Learned</h2>
 
 <p>
-One issue encountered was MariaDB replication configuration on the Week 4
-assignment. Replication initially failed because MariaDB was listening only
-on localhost. The issue was solved by correcting the bind-address setting,
-opening the required port and configuring the replication user correctly.
+One issue encountered during deployment was configuring SSH authentication for GitHub Actions. 
+Deployment failed until a dedicated deploy key was created, added to authorized_keys on the server
+and stored as GitHub Secret.
 </p>
 
 <h2>Server Evidence</h2>
@@ -136,22 +146,46 @@ opening the required port and configuring the replication user correctly.
 Paste the required command outputs here and remove any secrets:
 </p>
 
+
+<h3>systemctl status chatapp</h3>
+
+<pre>     Active: active (running) since Sun 2026-11-29 19:46:28 EET; 1h 1min ago   </pre>
+
+<h3>systemctl show chatapp -p User -p Group</h3>
+<pre> User=chatapp
+Group=chatapp
+</pre>
+
+<h3>ls -ld /opt/chatapp</h3>
+<pre>drwxr-xr-x 4 ubuntu ubuntu 4096 Nov 29 14:47 /opt/chatapp</pre>
+<h3>ls -ld /etc/chatapp/chatapp.env</h3>
+<pre>-rw-r----- 1 root chatapp 264 Nov 28 17:43 /etc/chatapp/chatapp.env</pre>
+<h3>ls -ld /run/chatapp/gunicorn.sock</h3>
+<pre>srwxrwx--- 1 chatapp chatapp 0 Nov 29 19:46 /run/chatapp/gunicorn.sock</pre>
+<h3>SHOW GRANTS FOR 'chatapp'@'localhost';</h3>
+<pre>| Grants for chatapp@localhost                                                                                   |
++----------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `chatapp`@`localhost` |
+| GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, ALTER ON `chatapp`.* TO `chatapp`@`localhost`</pre>
+
+
+<h3>sudo ss -ltnp</h3>
+<p>MariaDB listening on port 3306 because Week 4 replication required network connectivity between A and B server
+    Access is restricted using MariaDB user permissions and cPouta security groups. 
+    Ollama remains available only on localhost (127.0.0.1:11434)
+</p>
 <pre>
-systemctl status chatapp
-
-systemctl show chatapp -p User -p Group
-
-ls -l /opt/chatapp
-ls -l /etc/chatapp/chatapp.env
-ls -l /run/chatapp/gunicorn.sock
-
-SHOW GRANTS FOR 'chatapp'@'localhost';
-
-ollama list
-
-free -h
-
-sudo ss -ltnp
+    State          Recv-Q          Send-Q                   Local Address:Port                    Peer Address:Port         Process
+LISTEN         0               511                            0.0.0.0:80                           0.0.0.0:*             users:(("nginx",pid=522508,fd=5),("nginx",pid=522507,fd=5),("nginx",pid=522506,fd=5),("nginx",pid=522505,fd=5),("nginx",pid=513818,fd=5))
+LISTEN         0               4096                           0.0.0.0:22                           0.0.0.0:*             users:(("sshd",pid=954,fd=3),("systemd",pid=1,fd=143))
+LISTEN         0               80                             0.0.0.0:3306                         0.0.0.0:*             users:(("mariadbd",pid=271649,fd=31))
+LISTEN         0               4096                        127.0.0.54:53                           0.0.0.0:*             users:(("systemd-resolve",pid=526,fd=19))
+LISTEN         0               4096                     127.0.0.53%lo:53                           0.0.0.0:*             users:(("systemd-resolve",pid=526,fd=17))
+LISTEN         0               4096                         127.0.0.1:11434                        0.0.0.0:*             users:(("ollama",pid=484302,fd=4))
+LISTEN         0               2048                         127.0.0.1:8000                         0.0.0.0:*             users:(("gunicorn",pid=398717,fd=3),("gunicorn",pid=398716,fd=3),("gunicorn",pid=398696,fd=3))
+LISTEN         0               511                               [::]:80                              [::]:*             users:(("nginx",pid=522508,fd=6),("nginx",pid=522507,fd=6),("nginx",pid=522506,fd=6),("nginx",pid=522505,fd=6),("nginx",pid=513818,fd=6))
+LISTEN         0               4096                              [::]:22                              [::]:*             users:(("sshd",pid=954,fd=4),("systemd",pid=1,fd=144))
+</pre>
 </pre>
 
 </div>
